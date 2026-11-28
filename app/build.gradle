@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ourds'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.ourds'
+        minSdk 21
+        // Android 10 head units (Topway TS10): target 29 keeps overlay, install and Bluetooth behaviour simple.
+        targetSdk 29
+        versionCode 1
+        versionName '0.1.0'
+        vectorDrawables.useSupportLibrary = false
+    }
+
+    signingConfigs {
+        // One fixed key so every build installs as an update over the last one.
+        release {
+            storeFile rootProject.file('keystore/release.jks')
+            storePassword 'ourds-key'
+            keyAlias 'ourds'
+            keyPassword 'ourds-key'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
