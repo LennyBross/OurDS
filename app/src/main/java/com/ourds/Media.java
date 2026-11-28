@@ -90,8 +90,11 @@ public final class Media {
         playing = s != null && s.getState() == PlaybackState.STATE_PLAYING;
         position = s == null ? 0 : s.getPosition();
         posAt = s == null ? 0 : s.getLastPositionUpdateTime();
+        String key = title + "|" + artist;
+        if (!key.equals(lastKey) && app != null) { lastKey = key; try { Eq.apply(app); } catch (Throwable ignored) { } }
         fire();
     }
+    static String lastKey = "";
 
     /** Position now, counting the time since the app last reported it. */
     public static long pos() {

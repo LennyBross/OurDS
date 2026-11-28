@@ -22,6 +22,9 @@ public final class Bars {
     public final LinearLayout top, bottom;
     /** Transparent holders with the side margins; these go into windows / layouts. */
     public final FrameLayout topWin, bottomWin;
+    LinearLayout header, quick, eta;
+    TextView etaT, etaR, modeChip, sadeChip, sunChip;
+    boolean sade;
     LinearLayout media, dock;
     TextView clock, date, speed, gear, range, cons, consU, outdoor, coolant, src, track, time;
     ImageView pp;
@@ -39,18 +42,34 @@ public final class Bars {
         bottom = Ui.col(c);
         media = buildMedia();
         dock = buildDock();
-        LinearLayout.LayoutParams mp = Ui.lp(-1, Ui.px(58));
+        LinearLayout.LayoutParams mp = Ui.lp(-1, Ui.px(56));
         mp.bottomMargin = Ui.px(10);
         bottom.addView(media, mp);
-        bottom.addView(dock, Ui.lp(-1, Ui.px(76)));
+        bottom.addView(dock, Ui.lp(-1, Ui.px(82)));
         topWin = new FrameLayout(c);
-        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-1, Ui.px(64));
-        tp.leftMargin = tp.rightMargin = Ui.px(14);
-        topWin.addView(top, tp);
+        LinearLayout tcol = Ui.col(c);
+        header = buildHeader();
+        tcol.addView(header, Ui.lp(-1, Ui.px(52)));
+        LinearLayout.LayoutParams tp = Ui.lp(-1, Ui.px(62));
+        tp.topMargin = Ui.px(8);
+        tcol.addView(top, tp);
+        eta = buildEta();
+        LinearLayout.LayoutParams ep = Ui.lp(-2, Ui.px(48));
+        ep.topMargin = Ui.px(12);
+        ep.gravity = Gravity.CENTER_HORIZONTAL;
+        tcol.addView(eta, ep);
+        FrameLayout.LayoutParams tcp = new FrameLayout.LayoutParams(-1, -2);
+        tcp.leftMargin = tcp.rightMargin = Ui.px(30);
+        topWin.addView(tcol, tcp);
         bottomWin = new FrameLayout(c);
+        quick = buildQuick();
+        LinearLayout.LayoutParams qp = Ui.lp(-1, Ui.px(36));
+        qp.topMargin = Ui.px(10);
+        bottom.addView(quick, qp);
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-1, -2);
-        bp.leftMargin = bp.rightMargin = Ui.px(14);
+        bp.leftMargin = bp.rightMargin = Ui.px(30);
         bottomWin.addView(bottom, bp);
+        sade = P.b(c, "sade", false);
         paint();
         refresh();
     }
@@ -96,6 +115,80 @@ public final class Bars {
         t.addView(unit("motor"));
         return t;
     }
+
+    LinearLayout buildHeader() {
+        LinearLayout h = Ui.row(c);
+        h.setGravity(Gravity.CENTER);
+        android.widget.ImageView em = new android.widget.ImageView(c);
+        em.setImageResource(R.drawable.emblem);
+        em.setTag("logo");
+        h.addView(em, Ui.lp(Ui.px(44), Ui.px(44)));
+        TextView t = Ui.text(c, "OurDS", 28, 0, false);
+        t.setLetterSpacing(0.18f);
+        t.setTag("hdr");
+        LinearLayout.LayoutParams tl = Ui.lp(-2, -2);
+        tl.leftMargin = Ui.px(16);
+        h.addView(t, tl);
+        h.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { toggleSade(); } });
+        return h;
+    }
+
+    LinearLayout buildEta() {
+        LinearLayout e = Ui.row(c);
+        e.setPadding(Ui.px(20), 0, Ui.px(20), 0);
+        TextView l = Ui.text(c, "Varış", 18, 0, false);
+        l.setTag("dim");
+        e.addView(l);
+        etaT = Ui.text(c, "", 24, 0, true);
+        LinearLayout.LayoutParams a = Ui.lp(-2, -2);
+        a.leftMargin = a.rightMargin = Ui.px(14);
+        e.addView(etaT, a);
+        etaR = Ui.text(c, "", 18, 0, false);
+        etaR.setTag("dim");
+        e.addView(etaR);
+        e.setVisibility(View.GONE);
+        return e;
+    }
+
+    LinearLayout buildQuick() {
+        LinearLayout q = Ui.row(c);
+        View l = new View(c);
+        q.addView(l, new LinearLayout.LayoutParams(0, 1, 1f));
+        modeChip = chip("GECE", new Runnable() { public void run() {
+            String m = P.s(c, P.MODE, "auto");
+            P.put(c, P.MODE, "auto".equals(m) ? (pal.night ? "day" : "night") : "day".equals(m) ? "night" : "auto");
+            setNight(DayNight.night(c)); refresh(); } });
+        modeChip.setLetterSpacing(0.25f);
+        q.addView(modeChip);
+        View r = new View(c);
+        q.addView(r, new LinearLayout.LayoutParams(0, 1, 1f));
+        sadeChip = chip("Sade mod", new Runnable() { public void run() { toggleSade(); } });
+        q.addView(sadeChip);
+        q.addView(Ui.gap(c, 8));
+        sunChip = chip("☀ 100%", new Runnable() { public void run() { int p = Bright.step(c); sunChip.setText("☀ " + p + "%"); } });
+        q.addView(sunChip);
+        return q;
+    }
+
+    TextView chip(String s, final Runnable r) {
+        TextView t = Ui.text(c, s, 15, 0, false);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(Ui.px(16), 0, Ui.px(16), 0);
+        t.setLayoutParams(Ui.lp(-2, -1));
+        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
+        Ui.press(t);
+        return t;
+    }
+
+    public void toggleSade() {
+        sade = !sade;
+        P.put(c, "sade", sade);
+        refresh();
+        if (onSade != null) onSade.run();
+    }
+
+    /** Set by the overlay so it can show or hide the dimming layer. */
+    public Runnable onSade;
 
     TextView unit(String s) {
         TextView u = Ui.text(c, s, 14, 0, false);
@@ -210,13 +303,23 @@ public final class Bars {
         gear.setTextColor(pal.warn);
         progressBg.setBackground(Ui.round(pal.chip, 2, 0));
         for (int i = 0; i < 5; i++) {
-            ((View) dockIcons[i].getParent()).setBackground(Ui.round(pal.glass, 16, pal.glassLine));
-            int col = i == active ? pal.accent : pal.text;
+            boolean on = i == active;
+            int fill = on ? (pal.night ? 0xA6122A4E : 0xB3DCEBFF) : pal.glass;
+            ((View) dockIcons[i].getParent()).setBackground(Ui.round(fill, 14, on ? 0xFF3D7FE0 : pal.glassLine));
+            int col = on ? (pal.night ? 0xFFD9E8FF : 0xFF1F6FE0) : pal.text;
             dockIcons[i].setColorFilter(col);
             dockLabels[i].setTextColor(col);
         }
-        pp.setBackground(Ui.round(pal.pp, 12, 0));
-        pp.setColorFilter(pal.ppText);
+        pp.setBackground(Ui.round(0, 12, pal.text));
+        pp.setColorFilter(pal.text);
+        eta.setBackground(Ui.round(pal.glass, 14, pal.glassLine));
+        tint(eta);
+        for (TextView t : new TextView[]{modeChip, sadeChip, sunChip}) { t.setBackground(Ui.round(pal.glass, 18, pal.glassLine)); t.setTextColor(pal.text); }
+        for (int i = 0; i < header.getChildCount(); i++) {
+            View v = header.getChildAt(i);
+            if (v instanceof TextView) ((TextView) v).setTextColor(pal.night ? 0xFFE6E9EE : 0xFF2B3038);
+            else ((android.widget.ImageView) v).setColorFilter(pal.night ? null : new android.graphics.PorterDuffColorFilter(0xFF3A3F47, android.graphics.PorterDuff.Mode.SRC_ATOP));
+        }
     }
 
     void tint(View v) {
@@ -226,7 +329,7 @@ public final class Bars {
             return;
         }
         Object tag = v.getTag();
-        if (v == src || v == pp) return;
+        if (v == src || v == pp || "logo".equals(tag) || "hdr".equals(tag)) return;
         if ("sep".equals(tag)) v.setBackgroundColor(pal.text & 0x26FFFFFF);
         else if (v instanceof TextView) ((TextView) v).setTextColor("dim".equals(tag) ? pal.dim : pal.text);
         else if (v instanceof ImageView) ((ImageView) v).setColorFilter("icon".equals(tag) ? pal.dim : pal.text);
@@ -278,5 +381,19 @@ public final class Bars {
         }
         progress.requestLayout();
         pp.setImageResource(Media.playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        // Sade: car info, arrival and the playing song stay lit; the rest sinks into low light
+        float low = 0.28f;
+        date.setVisibility(sade ? View.GONE : View.VISIBLE);
+        header.setAlpha(sade ? low : 1f);
+        dock.setAlpha(sade ? low : 1f);
+        modeChip.setAlpha(sade ? low : 1f);
+        media.setAlpha(sade && !Media.playing ? low : 1f);
+        boolean nav = Nav.active();
+        eta.setVisibility(sade && nav ? View.VISIBLE : View.GONE);
+        if (nav) { etaT.setText(Nav.eta); etaR.setText(Nav.rest); }
+        String m = P.s(c, P.MODE, "auto");
+        modeChip.setText(pal.night ? "GECE" : "GÜNDÜZ");
+        sadeChip.setText(sade ? "Tam mod" : "Sade mod");
+        if (!"auto".equals(m)) modeChip.setText(modeChip.getText() + " ·");
     }
 }

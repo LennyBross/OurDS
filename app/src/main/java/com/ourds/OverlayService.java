@@ -26,6 +26,7 @@ public class OverlayService extends Service {
     WindowManager wm;
     Bars bars;
     boolean shown;
+    View dim;
     final Handler h = new Handler(Looper.getMainLooper());
 
     public static boolean can(Context c) { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
@@ -42,6 +43,8 @@ public class OverlayService extends Service {
         Ui.init(this);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         bars = new Bars(this, DayNight.night(this));
+        dim = new View(this);
+        bars.onSade = new Runnable() { public void run() { syncDim(); } };
         h.post(tick);
     }
 
@@ -86,7 +89,7 @@ public class OverlayService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         p.gravity = gravity;
         p.x = 0;
-        p.y = Ui.px(12);
+        p.y = Ui.px(10);
         p.horizontalMargin = 0;
         return p;
     }
@@ -95,15 +98,35 @@ public class OverlayService extends Service {
         try {
             wrap(bars.topWin);
             wrap(bars.bottomWin);
-            wm.addView(bars.topWin, lp(Gravity.TOP, Ui.px(64)));
-            wm.addView(bars.bottomWin, lp(Gravity.BOTTOM, Ui.px(58 + 10 + 76)));
+            shown = true;
+            syncDim();
+            wm.addView(bars.topWin, lp(Gravity.TOP, WindowManager.LayoutParams.WRAP_CONTENT));
+            wm.addView(bars.bottomWin, lp(Gravity.BOTTOM, WindowManager.LayoutParams.WRAP_CONTENT));
             shown = true;
         } catch (Throwable e) { Log.w("overlay show " + e); hide(); }
     }
 
     void wrap(View v) { if (v.getParent() != null) ((android.view.ViewGroup) v.getParent()).removeView(v); }
 
+    /** Sade mode: a full-screen layer that lowers the map's light; touches pass through it. */
+    void syncDim() {
+        boolean want = shown && bars.sade;
+        try {
+            if (want && !dim.isAttachedToWindow()) {
+                WindowManager.LayoutParams p = lp(Gravity.TOP, WindowManager.LayoutParams.MATCH_PARENT);
+                p.y = 0;
+                p.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+                dim.setBackgroundColor(DayNight.night(this) ? 0x8C000000 : 0x61000000);
+                if (bars.topWin.isAttachedToWindow()) { wm.removeView(bars.topWin); wm.removeView(bars.bottomWin); wm.addView(dim, p);
+                    wm.addView(bars.topWin, lp(Gravity.TOP, WindowManager.LayoutParams.WRAP_CONTENT));
+                    wm.addView(bars.bottomWin, lp(Gravity.BOTTOM, WindowManager.LayoutParams.WRAP_CONTENT)); }
+                else wm.addView(dim, p);
+            } else if (!want && dim.isAttachedToWindow()) wm.removeView(dim);
+        } catch (Throwable t) { Log.w("dim " + t); }
+    }
+
     void hide() {
+        try { if (dim.isAttachedToWindow()) wm.removeView(dim); } catch (Throwable ignored) { }
         try { if (bars.topWin.isAttachedToWindow()) wm.removeView(bars.topWin); } catch (Throwable ignored) { }
         try { if (bars.bottomWin.isAttachedToWindow()) wm.removeView(bars.bottomWin); } catch (Throwable ignored) { }
         shown = false;

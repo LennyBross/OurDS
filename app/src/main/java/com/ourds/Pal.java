@@ -7,8 +7,8 @@ public final class Pal {
 
     private Pal(boolean n) {
         night = n;
-        glass = n ? 0xB80E1116 : 0xDBFFFFFF;
-        glassLine = n ? 0x14FFFFFF : 0x0F000000;
+        glass = n ? 0x9E10151D : 0xB3FFFFFF;   // see-through glass over the map
+        glassLine = n ? 0x29FFFFFF : 0xBFFFFFFF;
         text = n ? 0xFFFFFFFF : 0xFF111111;
         dim = n ? 0xA6FFFFFF : 0x99111111;
         accent = 0xFF2D8CFF;

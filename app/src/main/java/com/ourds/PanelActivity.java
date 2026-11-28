@@ -71,7 +71,7 @@ public class PanelActivity extends Activity {
         back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
         head.addView(back);
         head.addView(Ui.gap(this, 12));
-        String title = "music".equals(which) ? "Müzik" : "car".equals(which) ? "Araç" : "apps".equals(which) ? "Uygulamalar" : "Ayarlar";
+        String title = "eq".equals(which) ? "Ses · EQ" : "music".equals(which) ? "Müzik" : "car".equals(which) ? "Araç" : "apps".equals(which) ? "Uygulamalar" : "Ayarlar";
         head.addView(Ui.text(this, title, 28, pal.text, true));
         page.addView(head);
         ScrollView sv = new ScrollView(this);
@@ -87,6 +87,7 @@ public class PanelActivity extends Activity {
             case "music": music(); break;
             case "car": car(); break;
             case "apps": apps(); break;
+            case "eq": eq(); break;
             default: settings();
         }
         if (live != null) h.post(new Runnable() { public void run() { live.run(); h.postDelayed(this, 1000); } });
@@ -163,6 +164,7 @@ public class PanelActivity extends Activity {
             time.setText(Media.duration > 0 ? Media.mmss(Media.pos()) + " / " + Media.mmss(Media.duration) : "");
             pp.setImageResource(Media.playing ? R.drawable.ic_pause : R.drawable.ic_play);
         } };
+        item("Ses · EQ", Eq.label(this), new Runnable() { public void run() { which = "eq"; build(); } });
         section("Kaynak aç");
         String[][] src2 = {{"com.spotify.music", "Spotify"}, {"com.google.android.apps.youtube.music", "YT Music"}, {"com.google.android.youtube", "YouTube"},
                 {"com.tw.bt", "Telefon (Bluetooth)"}, {"com.tw.music", "USB müzik"}, {"com.tw.radio", "Radyo"}};
@@ -248,6 +250,11 @@ public class PanelActivity extends Activity {
         final String mode = P.s(this, P.MODE, "auto");
         item("Gece / gündüz", "day".equals(mode) ? "Gündüz" : "night".equals(mode) ? "Gece" : "Otomatik (güneşe göre)", new Runnable() { public void run() {
             P.put(PanelActivity.this, P.MODE, "auto".equals(mode) ? "day" : "day".equals(mode) ? "night" : "auto"); build(); } });
+        item("Sade mod", P.b(this, "sade", false) ? "Açık" : "Kapalı", new Runnable() { public void run() {
+            P.put(PanelActivity.this, "sade", !P.b(PanelActivity.this, "sade", false)); build(); } });
+        item("Ekran ışığı", Bright.can(this) ? Bright.get(this) + "% · dokun: kıs" : "İzin ver", new Runnable() { public void run() {
+            if (Bright.can(PanelActivity.this)) Bright.step(PanelActivity.this); else Bright.ask(PanelActivity.this); build(); } });
+        item("Ses · EQ", Eq.label(this), new Runnable() { public void run() { which = "eq"; build(); } });
         section("Araç");
         BluetoothDevice d = Obd.device(this);
         item("OBD cihazı", d == null ? "seç" : String.valueOf(d.getName()), new Runnable() { public void run() { pickObd(); } });
@@ -289,6 +296,21 @@ public class PanelActivity extends Activity {
                 Obd.restart(PanelActivity.this);
                 build();
             } }).setNegativeButton("Vazgeç", null).show();
+    }
+
+    // ---- Ses · EQ --------------------------------------------------------------------------------
+
+    void eq() {
+        section("Mod");
+        String cur = P.s(this, Eq.KEY, "Akıllı");
+        for (final String n : Eq.NAMES) {
+            item((n.equals("Akıllı") ? "✦ " : "") + n, n.equals(cur) ? "Seçili" : "", new Runnable() { public void run() {
+                P.put(PanelActivity.this, Eq.KEY, n); Eq.apply(PanelActivity.this); build(); } });
+        }
+        section("Durum");
+        item("Cihaz", Eq.status, null);
+        if (Actions.installed(this, "com.tw.eq")) item("Cihazın kendi EQ'su", "Aç", new Runnable() { public void run() { Actions.launch(PanelActivity.this, "com.tw.eq"); } });
+        item("Bantlar", Eq.bandsText(), null);
     }
 
     // ---- Uygulamalar --------------------------------------------------------------------------

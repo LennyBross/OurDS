@@ -36,14 +36,14 @@ public class HomeActivity extends Activity {
         immersive();
         root = new FrameLayout(this);
         bars = new Bars(this, DayNight.night(this));
-        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-1, Ui.px(64), Gravity.TOP);
-        tp.topMargin = Ui.px(12);
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        tp.topMargin = Ui.px(10);
         root.addView(bars.topWin, tp);
         center = Ui.col(this);
         center.setGravity(Gravity.CENTER);
         root.addView(center, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        bp.bottomMargin = Ui.px(12);
+        bp.bottomMargin = Ui.px(10);
         root.addView(bars.bottomWin, bp);
         setContentView(root);
         if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
